@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>robot_voice</name>
+  <version>0.1.0</version>
+  <description>Komponen voice untuk tur DOGZILLA.</description>
+  <maintainer email="kelompok1@example.com">Kelompok 1 TRA UNEJ</maintainer>
+  <license>TODO: License declaration</license>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>python3-flake8-quotes</test_depend>
+  <test_depend>python3-flake8-import-order</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

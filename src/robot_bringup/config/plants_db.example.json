@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "description": "Data contoh. Koordinat dan konten belum dari survei kebun.",
+  "frame_id": "map",
+  "plants": {
+    "cabai_rawit": {
+      "display_name": "cabai rawit",
+      "aliases": [
+        "cabai rawit",
+        "cabe rawit",
+        "cabe"
+      ],
+      "pose": {
+        "x": 2,
+        "y": 1,
+        "yaw": 0
+      },
+      "narration": {
+        "scientific_name": "BELUM DIISI",
+        "growing_requirements": "BELUM DIISI",
+        "harvest_period": "BELUM DIISI",
+        "benefits": "BELUM DIISI"
+      }
+    },
+    "tomat": {
+      "display_name": "tomat",
+      "aliases": [
+        "tomat"
+      ],
+      "pose": {
+        "x": 3,
+        "y": 2,
+        "yaw": 1.57
+      },
+      "narration": {
+        "scientific_name": "BELUM DIISI",
+        "growing_requirements": "BELUM DIISI",
+        "harvest_period": "BELUM DIISI",
+        "benefits": "BELUM DIISI"
+      }
+    }
+  },
+  "tour_route": [
+    {
+      "name": "titik_awal",
+      "pose": {
+        "x": 0,
+        "y": 0,
+        "yaw": 0
+      },
+      "narration": "BELUM DIISI"
+    },
+    {
+      "name": "titik_tengah",
+      "pose": {
+        "x": 1,
+        "y": 0,
+        "yaw": 0
+      },
+      "narration": "BELUM DIISI"
+    }
+  ]
+}

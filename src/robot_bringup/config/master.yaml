@@ -1,0 +1,20 @@
+master_fsm_node:
+  ros__parameters:
+    plants_db_path: ""
+    navigate_action_name: "/navigate_to_pose"
+    target_topic: "/target_plant"
+    tts_topic: "/robot/tts_feedback"
+    tick_hz: 10.0
+    stop_keywords: ["berhenti","stop"]
+    nav_timeout_s: 120.0
+    fallback_reset_s: 3.0
+    stop_hold_s: 10.0
+    post_narration_wait_s: 5.0
+    tts_words_per_second: 2.5
+    tour_loop: true
+    tour_retry_s: 5.0
+    confirm_template: "Baik, mari ikuti saya menuju tanaman {display_name}."
+    unknown_text: "Maaf, saya belum mengerti. Silakan ulangi pertanyaannya."
+    stop_text: "Baik, saya berhenti."
+    nav_failed_text: "Maaf, saya belum bisa menuju tanaman tersebut."
+    narration_template: "{display_name}. Nama ilmiah: {scientific_name}. Syarat tumbuh: {growing_requirements}. Masa panen: {harvest_period}. Manfaat: {benefits}."
