@@ -136,7 +136,9 @@ class MasterFsmNode(Node):
             raise
         self._pub = self.create_publisher(String, tts, 10)
         self._nav = RosNavigation(self, action)
-        self._controller = MasterController(db, config, self._nav, self, self._transition)
+        self._controller = MasterController(
+            db, config, self._nav, self, self._transition, logger=self.get_logger(),
+        )
         self.create_subscription(String, target, self._target, 10)
         self.create_timer(1.0 / hz, self._tick)
 
@@ -156,7 +158,7 @@ class MasterFsmNode(Node):
         self._controller.tick(now)
         if not self._controller.started:
             if self._nav.is_ready():
-                self.get_logger().info('Navigation server ready, starting tour')
+                self.get_logger().info('Navigation server ready')
                 self._controller.start(now)
             else:
                 self.get_logger().info(

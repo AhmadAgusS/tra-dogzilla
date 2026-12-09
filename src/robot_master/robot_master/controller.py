@@ -23,6 +23,22 @@ class NavigationPort(Protocol):
         ...
 
 
+class LogPort(Protocol):
+    """Accept preformatted controller messages."""
+
+    def debug(self, msg: str) -> None:
+        """Record a repeated attempt."""
+        ...
+
+    def info(self, msg: str) -> None:
+        """Record normal operation."""
+        ...
+
+    def warning(self, msg: str) -> None:
+        """Report an interruption."""
+        ...
+
+
 class SpeechPort(Protocol):
     """Define the speech output interface."""
 
@@ -90,12 +106,15 @@ class MasterController:
     def __init__(
         self, db: PlantsDb, config: MasterConfig, nav: NavigationPort, speech: SpeechPort,
         on_transition: Callable[[State, Event, State], None] | None = None,
+        *, logger: LogPort | None = None,
     ) -> None:
         """Bind ports and initialize a stationary tour."""
         self._db = db
         self._cfg = config
         self._nav = nav
         self._speech = speech
+        self._log = logging.getLogger(__name__) if logger is None else logger
+        self._tour_failures = 0
         self._notify = on_transition
         self._state = State.GUIDED_TOUR
         self._token: int | None = None
@@ -135,10 +154,18 @@ class MasterController:
 
     def start(self, now: float) -> None:
         """Begin the route once."""
-        if not self._started:
-            self._started = True
-            if self._state == State.GUIDED_TOUR and self._token is None:
-                self._tour_goal(now)
+        if self._started:
+            return
+        self._started = True
+        if not self._db.tour_route:
+            self._log.info('Tour route is empty; waiting for visitor requests')
+        elif self._state != State.GUIDED_TOUR:
+            self._log.info(
+                f'Tour will start when the FSM returns to GUIDED_TOUR (now {self._state.name})'
+            )
+        elif self._token is None:
+            self._log.info(f'Starting tour at stop {self._index}')
+            self._tour_goal(now)
 
     def _send(self, pose: Pose2D, now: float) -> None:
         self._token = self._nav.send_goal(pose, self._db.frame_id)
@@ -202,7 +229,7 @@ class MasterController:
             if key in self._stops:
                 self._event(Event.STOP, now)
             else:
-                logging.getLogger(__name__).info('Ignored request during navigation: %s', key)
+                self._log.info(f'Ignored request during navigation: {key}')
             return
         self._event(Event.SPEECH_DETECTED, now)
         if key in self._stops:
@@ -223,12 +250,23 @@ class MasterController:
             self._event(event, now)
         elif self._state == State.GUIDED_TOUR:
             if result != NavResult.SUCCEEDED:
-                logging.getLogger(__name__).warning(
-                    'Tour paused at stop %s: %s', self._index, result.name,
+                self._tour_failures += 1
+                message = (
+                    f'Tour paused at stop {self._index}: {result.name}; '
+                    f'retrying every {self._cfg.tour_retry_s} s'
                 )
+                if self._tour_failures == 1:
+                    self._log.warning(message)
+                else:
+                    self._log.debug(message)
                 self._paused = True
                 self._retry_at = now + self._cfg.tour_retry_s
                 return
+            if self._tour_failures:
+                self._log.info(
+                    f'Tour stop {self._index} reached after {self._tour_failures} failed attempts'
+                )
+                self._tour_failures = 0
             route = self._db.tour_route
             if route[self._index].narration:
                 self._speech.say(route[self._index].narration)
@@ -252,5 +290,5 @@ class MasterController:
             and self._token is None and now >= self._retry_at
         ):
             self._paused = False
-            logging.getLogger(__name__).info('Retrying tour stop %s', self._index)
+            self._log.debug(f'Retrying tour stop {self._index}')
             self._tour_goal(now)

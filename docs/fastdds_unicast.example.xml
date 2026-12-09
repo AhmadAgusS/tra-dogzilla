@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Salin di luar repo, ganti placeholder dengan alamat robot dan ekspor
+     FASTRTPS_DEFAULT_PROFILES_FILE ke path absolut salinan sebelum memulai node.
+     https://fast-dds.docs.eprosima.com/en/v2.6.10/fastdds/discovery/simple.html -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="laptop_peer" is_default_profile="true">
+    <rtps>
+      <builtin>
+        <initialPeersList>
+          <locator>
+            <udpv4><address>&lt;IP_ROBOT&gt;</address></udpv4>
+          </locator>
+        </initialPeersList>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>

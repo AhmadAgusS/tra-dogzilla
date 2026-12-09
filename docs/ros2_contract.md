@@ -12,6 +12,8 @@ Pada robot lab, paket `oradar_lidar` menerbitkan `/scan` untuk LiDAR MS200 melal
 
 `/target_plant` membawa kunci tanaman seperti `tomat` dan `cabai_rawit`, atau kata berhenti. Master menerbitkan teks konfirmasi, respons kegagalan dan narasi ke `/robot/tts_feedback`. Pada simulasi, server tiruan melayani aksi navigasi.
 
+Di laptop, controller Nav2 dan manuver pemulihan mengirim `cmd_vel_nav` ke `velocity_smoother`. Keluarannya, `cmd_vel_smoothed`, masuk ke `collision_monitor` untuk diperiksa terhadap `/scan`. Dalam peluncuran navigasi normal, hanya `collision_monitor` yang menerbitkan `/cmd_vel` ke driver robot.
+
 ## Parameter master_fsm_node
 
 | Parameter | Nilai bawaan | Fungsi |

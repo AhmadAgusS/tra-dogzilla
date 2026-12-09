@@ -4,14 +4,23 @@ Diagram menunjukkan node simulasi dan antarmuka yang direncanakan.
 
 ```mermaid
 flowchart LR
-    voice[voice_node · tahap 3] -->|/target_plant| master[master_fsm_node]
-    master -->|/robot/tts_feedback| tts[tts_node · tahap 3]
-    master -->|/navigate_to_pose| fake[fake_nav2_server · simulasi]
-    master -->|/navigate_to_pose| nav[Nav2 · tahap 5]
-    lidar[lidar_driver] -->|/scan| slam[SLAM Toolbox]
+    subgraph Laptop
+        voice[voice_node · tahap 3] -->|/target_plant| master[master_fsm_node]
+        master -->|/robot/tts_feedback| tts[tts_node · tahap 3]
+        master -->|/navigate_to_pose| fake[fake_nav2_server · simulasi]
+        master -->|/navigate_to_pose| nav[Nav2]
+        slam[SLAM Toolbox · mapping] -->|/map| nav
+        nav -->|cmd_vel_nav| smooth[velocity_smoother]
+        smooth -->|cmd_vel_smoothed| monitor[collision_monitor]
+    end
+    subgraph Robot
+        lidar[oradar_lidar]
+        driver[yahboom_base]
+    end
+    lidar -->|/scan| slam
     lidar -->|/scan| nav
-    slam -->|peta| nav
-    nav -->|/cmd_vel| driver[dogzilla_driver]
+    lidar -->|/scan| monitor
+    monitor -->|/cmd_vel| driver
 ```
 
 ## Mesin keadaan
@@ -42,5 +51,5 @@ stateDiagram-v2
 | 2 | Master FSM dan simulasi navigasi | Sedang dikerjakan |
 | 3 | Suara, intent dan sintesis ucapan | Direncanakan |
 | 4 | Persepsi warna opsional | Direncanakan |
-| 5 | Pemetaan, navigasi dan keselamatan gerak | Direncanakan |
+| 5 | Pemetaan, navigasi dan keselamatan gerak | Sedang disiapkan |
 | 6 | Integrasi dan evaluasi lapangan | Direncanakan |

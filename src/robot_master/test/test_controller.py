@@ -2,8 +2,11 @@
 
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
+from robot_master import controller as controller_module
 from robot_master.controller import MasterConfig, MasterController, NavResult
 from robot_master.fsm import Event, State
 from robot_master.plants_db import load_plants_db, Pose2D
@@ -224,3 +227,79 @@ def test_end_of_route(rig: tuple, loop: bool) -> None:
     c.on_nav_result(2, NavResult.SUCCEEDED, 2)
     assert speech.texts == [stop.narration for stop in db.tour_route]
     assert c.active_goal_token == (3 if loop else None)
+
+
+class FakeLogger:
+    """Record levels and messages from the controller."""
+
+    def __init__(self):
+        """Start an empty log."""
+        self.entries = []
+
+    def debug(self, msg):
+        """Record diagnostic messages."""
+        self.entries.append(('debug', msg))
+
+    def info(self, msg):
+        """Record progress."""
+        self.entries.append(('info', msg))
+
+    def warning(self, msg):
+        """Record interruptions."""
+        self.entries.append(('warning', msg))
+
+
+@pytest.mark.parametrize('scenario,expected', [
+    ('normal', 'Starting tour at stop 0'),
+    ('empty', 'Tour route is empty; waiting for visitor requests'),
+    ('fallback', 'Tour will start when the FSM returns to GUIDED_TOUR (now FALLBACK)'),
+])
+def test_start_logs_once(rig, scenario, expected):
+    """Describe the route or the reason for waiting exactly once."""
+    _, _, speech, cfg, db, _ = rig
+    logger = FakeLogger()
+    if scenario == 'empty':
+        db = replace(db, tour_route=())
+    controller = MasterController(db, cfg, FakeNavigation(), speech, logger=logger)
+    if scenario == 'fallback':
+        controller.on_target_text('unknown', 0)
+    controller.start(0)
+    controller.start(0)
+    assert logger.entries == [('info', expected)]
+
+
+def test_repeated_failure_log(rig):
+    """Warn once per interrupted stop and report recovery."""
+    _, _, speech, cfg, db, _ = rig
+    logger = FakeLogger()
+    controller = MasterController(db, cfg, FakeNavigation(), speech, logger=logger)
+    controller.start(0)
+    controller.on_nav_result(1, NavResult.REJECTED, 1)
+    controller.tick(6)
+    controller.on_nav_result(2, NavResult.ABORTED, 7)
+    controller.tick(12)
+    controller.on_nav_result(3, NavResult.SUCCEEDED, 13)
+    controller.on_nav_result(4, NavResult.REJECTED, 14)
+    assert logger.entries[1:] == [
+        ('warning', 'Tour paused at stop 0: REJECTED; retrying every 5.0 s'),
+        ('debug', 'Retrying tour stop 0'),
+        ('debug', 'Tour paused at stop 0: ABORTED; retrying every 5.0 s'),
+        ('debug', 'Retrying tour stop 0'),
+        ('info', 'Tour stop 0 reached after 2 failed attempts'),
+        ('warning', 'Tour paused at stop 1: REJECTED; retrying every 5.0 s'),
+    ]
+
+
+def test_default_logger(monkeypatch):
+    """Request the module logger and use it to report ignored requests."""
+    logger = FakeLogger()
+    get_logger = Mock(return_value=logger)
+    monkeypatch.setattr(controller_module, 'logging', SimpleNamespace(getLogger=get_logger))
+    controller = MasterController(
+        load_plants_db(EXAMPLE), MasterConfig(), FakeNavigation(), FakeSpeech(),
+    )
+    controller.start(0)
+    controller.on_target_text('tomat', 1)
+    controller.on_target_text('cabai_rawit', 2)
+    get_logger.assert_called_once_with('robot_master.controller')
+    assert ('info', 'Ignored request during navigation: cabai_rawit') in logger.entries
