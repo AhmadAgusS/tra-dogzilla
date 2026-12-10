@@ -136,6 +136,8 @@ Untuk Fast DDS, salin [profil unicast](fastdds_unicast.example.xml) ke luar repo
 
 ## Checkpoint lokal
 
+Urutan kerja langkah demi langkah dan status uji terbaru ada di [runbook checkpoint rintangan](obstacle_checkpoint_runbook.md).
+
 Gunakan mode ini untuk demonstrasi penghindaran rintangan di robot. Mode ini dapat berjalan tanpa laptop, peta, koordinat, odometri, atau Nav2. Keputusan berdasarkan jarak minimum valid dalam sektor depan LiDAR mentah. Bagian samping dan belakang robot dapat mengenai benda saat badan berputar meski sektor depan kosong.
 
 1. Setelah review, di Windows jalankan `.\run.ps1 build`, `.\run.ps1 test` dan `.\run.ps1 lint`. Salin versi terbaru paket `robot_bridge` (termasuk `config/`) ke workspace container. Dari `/root/yahboomcar_ws`, jalankan `colcon build --base-paths src/robot_bridge --packages-select robot_bridge`, lalu `source install/setup.bash` di setiap terminal robot.
