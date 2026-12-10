@@ -71,18 +71,3 @@ Dari root proyek pada shell Linux dengan Python 3.10 dan pytest terpasang:
 ```sh
 PYTHONPATH=src/robot_master python -m pytest src/robot_master/test -q
 ```
-
-## Tahapan
-
-| Tahap | Lingkup | Status |
-|---|---|---|
-| 1 | Fondasi paket, Docker dan CI | Sedang dikerjakan |
-| 2 | Master FSM dan simulasi navigasi | Sedang dikerjakan |
-| 3 | Suara, intent dan sintesis ucapan | Direncanakan |
-| 4 | Persepsi warna opsional | Direncanakan |
-| 5 | Pemetaan, navigasi dan keselamatan gerak | Sedang disiapkan |
-| 6 | Integrasi dan evaluasi lapangan | Direncanakan |
-
-## Kredit
-
-Kebutuhan tur dan kontrak ROS berasal dari proposal Kelompok 1. Platform robot menggunakan [Yahboom DOGZILLA](https://github.com/YahboomTechnology/DOGZILLA). Kode referensi Kelompok 2, `dogzilla-auto.py`, memuat deteksi warna, geometri scan dan pola keamanan yang direncanakan untuk tahap 4 dan 5. Kode tersebut belum disalin.
