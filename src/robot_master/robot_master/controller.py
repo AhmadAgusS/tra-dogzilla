@@ -188,6 +188,8 @@ class MasterController:
         if self._notify:
             self._notify(old, event, self._state)
         if self._state == State.VOICE_INTERRUPT:
+            if old == State.GUIDED_TOUR:
+                self._tour_failures = 0
             self._cancel()
         elif self._state == State.GUIDED_TOUR:
             self._target = None

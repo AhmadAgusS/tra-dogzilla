@@ -4,15 +4,22 @@
 |---|---|---|---|
 | `/target_plant` | Topik | `std_msgs/msg/String` | voice_node → master_fsm_node |
 | `/robot/tts_feedback` | Topik | `std_msgs/msg/String` | master_fsm_node → tts_node |
-| `/scan` | Topik | `sensor_msgs/msg/LaserScan` | lidar_driver → slam_toolbox, nav2 |
+| `/scan` | Topik | `sensor_msgs/msg/LaserScan` | oradar_lidar → scan_normalizer |
+| `/scan_normalized` | Topik | `sensor_msgs/msg/LaserScan` | scan_normalizer → SLAM, AMCL, costmap, Collision Monitor |
 | `/navigate_to_pose` | Aksi | `nav2_msgs/action/NavigateToPose` | master_fsm_node → nav2_bt_navigator |
-| `/cmd_vel` | Topik | `geometry_msgs/msg/Twist` | nav2 controller → dogzilla_driver |
+| `/cmd_vel_guard_input` | Topik | `geometry_msgs/msg/Twist` | Collision Monitor (laptop) → cmd_vel_guard (robot) |
+| `/cmd_vel_driver` | Topik | `geometry_msgs/msg/Twist` | cmd_vel_guard → yahboom_base dan command_odometry |
+| `/odom` | Topik | `nav_msgs/msg/Odometry` | command_odometry → laptop |
 
-Pada robot lab, paket `oradar_lidar` menerbitkan `/scan` untuk LiDAR MS200 melalui `ms200_scan.launch.py`. Node `base` dari paket `yahboom_base` diduga menerima `/cmd_vel`. Jalur perintah gerak ini belum diuji. Nama pada tabel mengikuti kontrak proposal.
+Guard memeriksa semua komponen Twist, membatasi gerak planar dan menerbitkan nol saat masukan kedaluwarsa. Odometri mengintegrasikan perintah terbatas, sehingga tetap bisa memperkirakan gerak saat kaki terangkat. TF membentuk rantai `map → odom → base_link → laser_frame`.
 
 `/target_plant` membawa kunci tanaman seperti `tomat` dan `cabai_rawit`, atau kata berhenti. Master menerbitkan teks konfirmasi, respons kegagalan dan narasi ke `/robot/tts_feedback`. Pada simulasi, server tiruan melayani aksi navigasi.
 
-Di laptop, controller Nav2 dan manuver pemulihan mengirim `cmd_vel_nav` ke `velocity_smoother`. Keluarannya, `cmd_vel_smoothed`, masuk ke `collision_monitor` untuk diperiksa terhadap `/scan`. Dalam peluncuran navigasi normal, hanya `collision_monitor` yang menerbitkan `/cmd_vel` ke driver robot.
+Di laptop, controller Nav2 dan manuver pemulihan mengirim `cmd_vel_nav` ke `velocity_smoother`. Keluarannya, `cmd_vel_smoothed`, masuk ke `collision_monitor` untuk diperiksa terhadap `/scan_normalized`. Dalam peluncuran navigasi normal, hanya `collision_monitor` yang menerbitkan `/cmd_vel_guard_input`. Hanya guard menerbitkan `/cmd_vel_driver`.
+
+## Antarmuka checkpoint lokal
+
+Dengan `checkpoint_enabled:=true`, `obstacle_checkpoint` menjadi satu-satunya penerbit `/cmd_vel_guard_input`. Masukannya adalah `/scan` mentah. Node menerbitkan `/checkpoint/state` (std_msgs/msg/String: LOCKED, FORWARD, TURN_RIGHT) dan `/checkpoint/front_distance` (std_msgs/msg/Float32, meter, hanya saat tersedia). Jika scan berhenti, abaikan nilai jarak terakhir. Layanan `/checkpoint/resume` (std_srvs/srv/Trigger) hanya menerima permintaan saat terkunci setelah cukup scan aman berurutan dan scan terakhir masih segar.
 
 ## Parameter master_fsm_node
 

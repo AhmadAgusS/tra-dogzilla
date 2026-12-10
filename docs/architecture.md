@@ -12,18 +12,29 @@ flowchart LR
         slam[SLAM Toolbox · mapping] -->|/map| nav
         nav -->|cmd_vel_nav| smooth[velocity_smoother]
         smooth -->|cmd_vel_smoothed| monitor[collision_monitor]
+        normalized[scan_normalizer]
     end
     subgraph Robot
         lidar[oradar_lidar]
         driver[yahboom_base]
+        guard[cmd_vel_guard]
+        odom[command_odometry]
     end
-    lidar -->|/scan| slam
-    lidar -->|/scan| nav
-    lidar -->|/scan| monitor
-    monitor -->|/cmd_vel| driver
+    lidar -->|/scan| normalized
+    normalized -->|/scan_normalized| slam
+    normalized -->|/scan_normalized| nav
+    normalized -->|/scan_normalized| monitor
+    monitor -->|/cmd_vel_guard_input via DDS| guard
+    guard -->|/cmd_vel_driver| driver
+    guard -->|/cmd_vel_driver| odom
+    odom -->|/odom| nav
 ```
 
+SLAM atau AMCL menerbitkan TF `map → odom`. Di robot, `command_odometry` memperkirakan `odom → base_link` dari perintah. Laptop menerbitkan satu TF statis `base_link → laser_frame`.
+
 ## Mesin keadaan
+
+Mode checkpoint memakai jalur lokal `/scan → obstacle_checkpoint → /cmd_vel_guard_input → cmd_vel_guard → /cmd_vel_driver → yahboom_base`. Launch tetap menyediakan odometri, tetapi keputusan checkpoint hanya memakai LiDAR dan jam lokal. Saat mode ini aktif, matikan jalur navigasi laptop. Checkpoint mengunci gerak saat jarak depan terlalu dekat, data scan hilang, atau waktu putar habis. Hanya layanan resume yang dapat membuka kunci.
 
 ```mermaid
 stateDiagram-v2

@@ -303,3 +303,19 @@ def test_default_logger(monkeypatch):
     controller.on_target_text('cabai_rawit', 2)
     get_logger.assert_called_once_with('robot_master.controller')
     assert ('info', 'Ignored request during navigation: cabai_rawit') in logger.entries
+
+
+@pytest.mark.parametrize('request_text', ['tomat', 'stop'])
+def test_interruption_restarts_failure_count(rig, request_text):
+    """Warn again on the first failure after the visitor interrupts a paused tour."""
+    _, _, speech, cfg, db, _ = rig
+    logger = FakeLogger()
+    controller = MasterController(db, cfg, FakeNavigation(), speech, logger=logger)
+    controller.start(0)
+    controller.on_nav_result(1, NavResult.REJECTED, 1)
+    controller.on_target_text(request_text, 2)
+    if request_text == 'tomat':
+        controller.on_nav_result(2, NavResult.ABORTED, 3)
+    controller.tick(20)
+    controller.on_nav_result(controller.active_goal_token, NavResult.REJECTED, 21)
+    assert [level for level, _ in logger.entries].count('warning') == 2

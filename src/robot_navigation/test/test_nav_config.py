@@ -35,7 +35,7 @@ def test_costmaps_and_collision_topics(nav):
         assert 0.25 <= params['inflation_layer']['inflation_radius'] <= 0.30
     monitor = nav['collision_monitor']['ros__parameters']
     assert monitor['cmd_vel_in_topic'] == 'cmd_vel_smoothed'
-    assert monitor['cmd_vel_out_topic'] == 'cmd_vel'
+    assert monitor['cmd_vel_out_topic'] == '/cmd_vel_guard_input'
     assert {monitor[zone]['action_type'] for zone in monitor['polygons']} >= {'stop', 'slowdown'}
 
 
@@ -73,11 +73,36 @@ def test_launch_velocity_chain():
         if isinstance(node, ast.Tuple)
         and all(isinstance(item, ast.Constant) for item in node.elts)
     ]
-    assert ('cmd_vel_smoothed', 'cmd_vel') not in remaps
+    protected = {'cmd_vel', 'cmd_vel_guard_input', 'cmd_vel_driver'}
+    assert all(str(target).lstrip('/') not in protected for _, target in remaps)
+    routed = set()
     for call in ast.walk(tree):
         if not isinstance(call, ast.Call) or getattr(call.func, 'id', None) != 'Node':
             continue
         args = {kw.arg: kw.value for kw in call.keywords}
         sources = ('controller_server', 'behavior_server', 'velocity_smoother')
+        if 'remappings' in args and isinstance(args['remappings'], ast.BinOp):
+            assert ast.literal_eval(args['remappings'].right) == [('cmd_vel', 'cmd_vel_nav')]
         if args['executable'].value in sources:
+            routed.add(args['executable'].value)
             assert ('cmd_vel', 'cmd_vel_nav') in ast.literal_eval(args['remappings'].right)
+    assert routed == {'controller_server', 'behavior_server', 'velocity_smoother'}
+
+
+def test_guarded_driver_and_scan_sources(nav):
+    """Keep the vendor receiver behind the robot guard and consume normalized scans."""
+    bridge = SRC / 'robot_bridge' / 'launch' / 'robot_bridge.launch.py'
+    tree = ast.parse(bridge.read_text(encoding='utf-8'))
+    nodes = [{kw.arg: kw.value for kw in call.keywords} for call in ast.walk(tree)
+             if isinstance(call, ast.Call) and getattr(call.func, 'id', None) == 'Node']
+    driver, = [node for node in nodes if node['package'].value == 'yahboom_base']
+    assert driver['executable'].value == 'base'
+    assert ast.literal_eval(driver['remappings']) == [('cmd_vel', '/cmd_vel_driver')]
+    guard, = [node for node in nodes if node['executable'].value == 'cmd_vel_guard']
+    assert guard['respawn'].value is True
+    for name in ('local_costmap', 'global_costmap', 'collision_monitor'):
+        scans = list(_values(nav[name], 'scan'))
+        assert scans and all(scan['topic'] == '/scan_normalized' for scan in scans)
+    assert nav['amcl']['ros__parameters']['scan_topic'] == '/scan_normalized'
+    slam = yaml.safe_load((CONFIG / 'slam_toolbox_mapping.yaml').read_text(encoding='utf-8'))
+    assert slam['slam_toolbox']['ros__parameters']['scan_topic'] == '/scan_normalized'

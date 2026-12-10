@@ -22,5 +22,7 @@ setup(
     description='Komponen navigation untuk tur DOGZILLA.',
     license='TODO: License declaration',
     tests_require=['pytest'],
-    entry_points={},
+    entry_points={'console_scripts': [
+        'scan_normalizer = robot_navigation.scan_normalizer:main',
+    ]},
 )

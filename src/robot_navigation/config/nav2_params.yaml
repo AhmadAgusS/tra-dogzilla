@@ -39,7 +39,7 @@ amcl:
     z_max: 0.05
     z_rand: 0.5
     z_short: 0.05
-    scan_topic: scan
+    scan_topic: /scan_normalized
 
 bt_navigator:
   ros__parameters:
@@ -211,7 +211,7 @@ local_costmap:
         mark_threshold: 0
         observation_sources: scan
         scan:
-          topic: /scan
+          topic: /scan_normalized
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -242,7 +242,7 @@ global_costmap:
         enabled: True
         observation_sources: scan
         scan:
-          topic: /scan
+          topic: /scan_normalized
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -360,7 +360,7 @@ collision_monitor:
     base_frame_id: "base_link"  # DOGZILLA: TODO 003b: cocokkan dengan frame driver
     odom_frame_id: "odom"  # DOGZILLA: TODO 003b: cocokkan dengan frame driver
     cmd_vel_in_topic: "cmd_vel_smoothed"  # DOGZILLA: terima keluaran velocity_smoother
-    cmd_vel_out_topic: "cmd_vel"
+    cmd_vel_out_topic: "/cmd_vel_guard_input"  # DOGZILLA: watchdog lokal sebelum driver
     transform_tolerance: 0.5
     source_timeout: 5.0
     base_shift_correction: True
@@ -400,7 +400,7 @@ collision_monitor:
     observation_sources: ["scan"]
     scan:
       type: "scan"
-      topic: "/scan"
+      topic: "/scan_normalized"
       enabled: True
     pointcloud:
       type: "pointcloud"

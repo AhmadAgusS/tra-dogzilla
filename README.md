@@ -5,6 +5,7 @@ Robot pemandu kebun Kelompok 1 TRA UNEJ mengikuti rute, menerima permintaan tana
 ## Struktur
 
 - `src/robot_master/` memuat mesin keadaan (FSM), pembaca data, pengendali, adaptor ROS, server navigasi tiruan, dan tes.
+- `src/robot_bridge/` memuat watchdog perintah dan odometri perkiraan di robot.
 - `src/robot_bringup/` memuat konfigurasi, data contoh, dan peluncur.
 - `src/robot_navigation/config/` memuat parameter Nav2, Collision Monitor, dan SLAM Toolbox.
 - `src/robot_voice/` dan `src/robot_perception/` menampung kerangka tahap berikutnya.
@@ -29,6 +30,8 @@ Buka Docker Desktop, lalu jalankan dari PowerShell di folder proyek. Bangun ulan
 | `shell` | Membuka Bash di dalam image. |
 
 Jika PowerShell memblokir skrip, jalankan `powershell -ExecutionPolicy Bypass -File .\run.ps1 test` untuk satu proses. Jika ingin mengatur kebijakan akun secara permanen, tersedia pilihan `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+Di terminal simulasi lain, jalankan `.\run.ps1 listen` untuk mendengarkan ucapan, lalu `.\run.ps1 say cabai_rawit` atau `.\run.ps1 say berhenti` untuk menerbitkan satu permintaan.
 
 ## Menjalankan simulasi
 
@@ -57,9 +60,9 @@ Konfirmasi menyebut cabai rawit. Sesudah aksi berhasil, narasi memuat teks conto
 
 ## Robot lab
 
-Container `yahboomtechnology/ros-humble:3.8` pada robot memakai `ROS_DOMAIN_ID=12`. Agar node di laptop dapat melihat topik robot, gunakan domain yang sama, misalnya dengan menambahkan `-e ROS_DOMAIN_ID=12` pada `docker run`. Koneksi laptop ke robot belum diuji.
+Untuk demonstrasi lokal dengan LiDAR, jalankan `ros2 launch robot_bridge robot_bridge.launch.py checkpoint_enabled:=true` di robot setelah mengikuti [prosedur checkpoint A–G](docs/laptop_robot.md#checkpoint-lokal). Mode ini mulai terkunci dan memakai guard yang sama. Hentikan Nav2 dan penerbit gerak lain lebih dahulu. Mode bridge biasa tetap menjadi bawaan.
 
-Container robot belum memuat Nav2 (termasuk `nav2_msgs`) dan SLAM Toolbox. Karena `master_fsm_node` membutuhkan `nav2_msgs`, node itu belum bisa dijalankan di sana. Laptop menjalankan master, SLAM Toolbox, Nav2 dan Collision Monitor. Robot menjalankan driver gerak dan LiDAR. Ikuti [panduan koneksi dan navigasi laptop](docs/laptop_robot.md) sebelum mengirim tujuan.
+Robot nyata menggunakan ROS 2 Humble di Ubuntu WSL2 pada laptop. Container Yahboom di robot menjalankan LiDAR, driver gerak, watchdog 0,5 detik, dan odometri dari perintah. Laptop menormalkan scan, menyediakan TF LiDAR, dan menjalankan SLAM Toolbox, Nav2, Collision Monitor serta master opsional. Sebelum mengirim tujuan, ikuti [panduan instalasi dan uji kaki terangkat](docs/laptop_robot.md).
 
 ## Tes logika murni
 

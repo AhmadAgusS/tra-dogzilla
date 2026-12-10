@@ -1,0 +1,12 @@
+obstacle_checkpoint:
+  ros__parameters:
+    stop_distance_m: 0.20
+    turn_distance_m: 0.35
+    forward_speed_mps: 0.10
+    turn_speed_radps: -0.10
+    front_center_deg: 45.0
+    front_width_deg: 30.0
+    scan_timeout_s: 0.5
+    max_turn_s: 5.0
+    clear_confirm_scans: 3
+    publish_rate_hz: 20.0

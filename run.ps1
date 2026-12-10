@@ -8,13 +8,13 @@
 .EXAMPLE
     .\run.ps1 run use_fake_nav2:=true
 .PARAMETER Command
-    Pilih run (bawaan), build, test, lint, atau shell.
+    Pilih run (bawaan), build, test, lint, shell, say, atau listen.
 .PARAMETER Rest
-    Argumen launch tambahan untuk run.
+    Argumen launch untuk run atau nama tanaman untuk say.
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('run', 'build', 'test', 'lint', 'shell')]
+    [ValidateSet('run', 'build', 'test', 'lint', 'shell', 'say', 'listen')]
     [string]$Command = 'run',
 
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -24,6 +24,13 @@ param(
 $image = 'dogzilla-agrotour:humble'
 Push-Location -LiteralPath $PSScriptRoot -ErrorAction Stop
 try {
+    if ($Command -eq 'say') {
+        $target = ($Rest -join ' ').Trim()
+        if (-not $target) {
+            [Console]::Error.WriteLine('Isi nama tanaman atau berhenti setelah say.')
+            exit 1
+        }
+    }
     if (-not (Get-Command docker -CommandType Application -ErrorAction SilentlyContinue)) {
         [Console]::Error.WriteLine('Docker tidak ditemukan; pasang atau buka Docker Desktop')
         exit 1
@@ -52,6 +59,17 @@ try {
         'lint' {
             $checks = 'ament_flake8 src; first=$?; ament_pep257 src; result=$?; if [ $first -ne 0 ]; then exit $first; fi; exit $result'
             docker run --rm $image bash -c $checks
+        }
+        'say' {
+            # Keep user text out of shell syntax and Windows native-command quoting.
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($target))
+            $publish = "import base64,json,os,sys; text=base64.b64decode(sys.argv[1]).decode(); " +
+                "os.execvp('ros2',['ros2','topic','pub','--once','/target_plant'," +
+                "'std_msgs/msg/String',json.dumps({'data':text})])"
+            docker run --rm --network host --ipc host $image python3 -c $publish $encoded
+        }
+        'listen' {
+            docker run --rm -it --network host --ipc host $image ros2 topic echo /robot/tts_feedback
         }
         'shell' {
             docker run --rm -it --network host --ipc host $image bash
