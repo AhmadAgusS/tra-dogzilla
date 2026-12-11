@@ -71,13 +71,13 @@ Lulus berarti build sukses, test tanpa failure/error (exit 0), dan lint bersih (
 
 ## 4. Pasang `robot_bridge` ke container
 
-IP `10.143.3.232` adalah alamat Pi pada sesi 2026-12-10 dan **dapat berubah**; periksa ulang sebelum dipakai. Ganti `<tag>` dengan penanda unik, misalnya `20261210a`. Hentikan langkah bila pemeriksaan `test` gagal (exit bukan 0).
+IP `192.168.8.88` adalah alamat Pi pada sesi 2026-12-10 dan **dapat berubah**; periksa ulang sebelum dipakai. Ganti `<tag>` dengan penanda unik, misalnya `20261210a`. Hentikan langkah bila pemeriksaan `test` gagal (exit bukan 0).
 
 1. PowerShell laptop: pastikan tujuan belum ada, lalu salin.
 
    ```powershell
-   ssh pi@10.143.3.232 "test ! -e /tmp/robot_bridge_<tag>"
-   scp -r .\src\robot_bridge pi@10.143.3.232:/tmp/robot_bridge_<tag>
+   ssh pi@192.168.8.88 "test ! -e /tmp/robot_bridge_<tag>"
+   scp -r .\src\robot_bridge pi@192.168.8.88:/tmp/robot_bridge_<tag>
    ```
 
 2. Host Pi: pakai container `awesome_margulis` yang sudah berisi workspace vendor. `~/run_humble.sh` membuat container **baru** tanpa paket ini, jadi jangan dipakai untuk checkpoint.
