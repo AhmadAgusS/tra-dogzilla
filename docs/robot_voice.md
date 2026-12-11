@@ -11,6 +11,27 @@ Panduan demo dari root repo menggunakan Docker untuk ROS 2, mikrofon laptop seba
 
 Suara keluar menggunakan TTS Windows, bukan speaker fisik robot. Gunakan Windows PowerShell 5.1 untuk perintah `listen` yang memakai `System.Speech`.
 
+## Jalankan voice di Docker Linux (Raspberry Pi)
+
+Di Raspberry Pi yang menjalankan Docker Engine, ROS tetap berjalan di container; tidak perlu memasang atau men-source ROS di host. Image perlu dibangun ulang setelah perubahan kode atau dependency:
+
+```bash
+docker build -f docker/Dockerfile -t dogzilla-agrotour:humble .
+```
+
+Teruskan perangkat audio host ke container dan aktifkan voice node:
+
+```bash
+docker run --rm -it --network host --ipc host \
+  --device /dev/snd \
+  -v dogzilla-whisper-cache:/root/.cache/huggingface \
+  dogzilla-agrotour:humble \
+  ros2 launch robot_bringup full_system.launch.py \
+  voice_enabled:=true use_fake_nav2:=true
+```
+
+Image memasang PyAudio, WebRTC VAD, dan faster-whisper. Model ASR lokal memakai `tiny` agar lebih sesuai untuk Raspberry Pi; unduhan model pertama kali memerlukan jaringan dan cache disimpan pada volume Docker. Pastikan `/dev/snd` tersedia di host. `use_fake_nav2:=true` hanya untuk simulasi; gunakan `false` hanya jika satu server Nav2 nyata sudah berjalan dan dapat ditemukan pada network ROS yang sama. Jangan jalankan fake Nav2 bersamaan dengan server lain yang juga menyediakan `/navigate_to_pose`.
+
 ## Persiapan
 
 Pastikan Docker Desktop aktif dan buka PowerShell di root repo. Pasang Python 3 yang tersedia sebagai perintah `python`, lalu dependency host untuk mikrofon, VAD, dan ASR:

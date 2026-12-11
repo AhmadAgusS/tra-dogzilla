@@ -12,7 +12,7 @@ voice_node:
     use_oline_asr: false
     # Optional override; leave empty to use use_oline_asr above.
     asr_backend: ''
-    local_model: small
+    local_model: tiny
     # OpenAI-compatible transcription endpoint, e.g. https://api.openai.com/v1/audio/transcriptions
     online_asr_url: ''
     online_asr_model: whisper-1

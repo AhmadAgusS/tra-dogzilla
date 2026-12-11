@@ -4,6 +4,8 @@ Paket voice untuk menerima perintah tanaman melalui mikrofon. Alurnya mengikuti 
 
 Untuk demo root/Docker Desktop Windows, jalankan `run.ps1 voice`: capture mikrofon dan ASR berjalan di host Windows, kemudian perintah diterbitkan ke ROS di Docker lewat Docker CLI. Jalankan `run.ps1 listen` di terminal lain agar respons `/robot/tts_feedback` dibacakan oleh TTS Windows. Ini solusi host bridge karena Docker Desktop tidak menyediakan passthrough mikrofon yang dipakai node ROS.
 
+Di Docker Engine pada Linux/Raspberry Pi, voice dapat berjalan sebagai `voice_node` di container dengan `voice_enabled:=true` dan meneruskan `/dev/snd`. Dockerfile memasang PyAudio, WebRTC VAD, dan faster-whisper untuk jalur lokal. Lihat `docs/robot_voice.md` untuk perintah lengkap.
+
 ## Cara kerja
 
 - `asr.py` merekam mono PCM WAV pada 16 kHz dengan WebRTC VAD, menyimpan pre-roll 300 ms agar awal kata tidak terpotong, dan berhenti setelah 900 ms hening. Waktu tunggu awal (8 detik) dan panjang ucapan maksimum (15 detik) dibatasi.
@@ -33,7 +35,7 @@ Voice listener meminta kalimat berisi wake phrase `hi dogzilla`, `hai dogzilla`,
 
 Konfigurasi node ROS berada di `config/voice.yaml`. Pemilihan backend mengikuti parameter Yahboom `use_oline_asr`: `false` menggunakan mode lokal, sedangkan `true` menggunakan online. `asr_backend` opsional (`local` atau `online`) dapat dipakai untuk override. Host bridge menerima `--backend`, `--model`, dan argumen online melalui `run.ps1 voice --help` (argumen tersebut diteruskan ke Python).
 
-- **Lokal (bawaan):** host bridge memakai model `tiny`; node ROS internal memakai `small` dari `voice.yaml`. Model diunduh pada mesin tempat proses ASR berjalan.
+- **Lokal (bawaan):** host bridge dan node ROS memakai model `tiny`. Model diunduh pada mesin tempat proses ASR berjalan.
 - **Online:** atur `use_oline_asr: true`, `online_asr_url` ke endpoint transkripsi, dan ekspor variabel API yang dirujuk `online_api_key_env` (bawaan `OPENAI_API_KEY`).
 
 Jika perangkat mikrofon bukan perangkat default, atur `mic_index` ke indeks PyAudio yang sesuai. Daftar perangkat dapat diperiksa dengan:
