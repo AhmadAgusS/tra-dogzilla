@@ -7,6 +7,8 @@
     .\run.ps1 test
 .EXAMPLE
     .\run.ps1 run use_fake_nav2:=true
+.EXAMPLE
+    .\run.ps1 listen
 .PARAMETER Command
     Pilih run (bawaan), build, test, lint, shell, say, atau listen.
 .PARAMETER Rest
@@ -69,7 +71,26 @@ try {
             docker run --rm --network host --ipc host $image python3 -c $publish $encoded
         }
         'listen' {
-            docker run --rm -it --network host --ipc host $image ros2 topic echo /robot/tts_feedback
+            if ($env:OS -ne 'Windows_NT') {
+                [Console]::Error.WriteLine('Pemutaran TTS host saat ini memerlukan Windows PowerShell.')
+                exit 1
+            }
+            try {
+                Add-Type -AssemblyName System.Speech -ErrorAction Stop
+                $speaker = New-Object System.Speech.Synthesis.SpeechSynthesizer
+            } catch {
+                [Console]::Error.WriteLine('Windows Speech tidak tersedia; jalankan dari Windows PowerShell.')
+                exit 1
+            }
+            docker run --rm --network host --ipc host $image ros2 topic echo /robot/tts_feedback --field data |
+                ForEach-Object {
+                    $text = $_.ToString().Trim()
+                    if ($text) {
+                        Write-Host "Robot: $text"
+                        $speaker.Speak($text)
+                    }
+                }
+            $speaker.Dispose()
         }
         'shell' {
             docker run --rm -it --network host --ipc host $image bash

@@ -11,6 +11,7 @@ Robot pemandu kebun Kelompok 1 TRA UNEJ mengikuti rute, menerima permintaan tana
 - `src/robot_voice/` memuat ASR lokal/online berbasis VAD dan pemetaan alias ke `/target_plant`; `src/robot_perception/` menampung kerangka tahap berikutnya.
 - `docker/` memuat image Humble multi-arsitektur untuk simulasi di laptop Linux dan CI. Image ini belum dipakai di Pi 5 lab karena ruang disk yang tersisa sekitar 1,2 GB. `.github/workflows/` memuat CI.
 - [Arsitektur](docs/architecture.md) menjelaskan alur. [Kontrak ROS](docs/ros2_contract.md) merinci topik, aksi, parameter dan data.
+- [Panduan voice command](docs/robot_voice.md) menjelaskan demo Docker dari root, perintah uji, TTS Windows, dan batasan input mikrofon.
 
 ## Menjalankan di Windows (run.ps1)
 
@@ -33,7 +34,7 @@ Jika PowerShell memblokir skrip, jalankan `powershell -ExecutionPolicy Bypass -F
 
 Di terminal simulasi lain, jalankan `.\run.ps1 listen` untuk mendengarkan ucapan, lalu `.\run.ps1 say cabai_rawit` atau `.\run.ps1 say berhenti` untuk menerbitkan satu permintaan.
 
-Voice node mikrofon bersifat opt-in. Setelah memasang dependency audio/ASR di mesin mikrofon dan mengatur `src/robot_voice/config/voice.yaml`, jalankan launch dengan `voice_enabled:=true`. Backend offline adalah bawaan; `use_oline_asr: true` memilih endpoint online yang dikonfigurasi.
+Untuk demo lewat PowerShell dari root, jalankan `.\run.ps1 run`, lalu `.\run.ps1 listen` di terminal kedua agar respons master dibacakan oleh Windows. Uji perintah dengan `.\run.ps1 say cabai_rawit`. Input mikrofon belum diteruskan ke container Docker Desktop Windows; lihat [panduan voice](docs/robot_voice.md).
 
 ## Menjalankan simulasi
 
