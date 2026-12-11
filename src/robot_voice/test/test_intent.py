@@ -2,7 +2,9 @@
 
 import json
 
-from robot_voice.intent import load_aliases, normalize_text, resolve_intent
+from robot_voice.intent import (
+    contains_wake_word, load_aliases, normalize_text, resolve_intent,
+)
 
 
 def test_normalize_text_removes_punctuation_and_accents() -> None:
@@ -39,3 +41,16 @@ def test_unknown_empty_and_stop_intents() -> None:
     assert resolve_intent('   ', aliases) is None
     assert resolve_intent('berhenti sekarang', aliases) == 'berhenti'
     assert resolve_intent('stop', aliases) == 'berhenti'
+
+
+def test_wake_word_is_required_for_voice_commands() -> None:
+    """Accept common Indonesian/English pronunciations of the wake phrase."""
+    wake_words = (
+        'hi dogzilla', 'hai dogzilla', 'hey dogzilla',
+        'hi dog zilla', 'hai dog zilla', 'hey dog zilla',
+    )
+
+    assert contains_wake_word('Hi, Dogzilla tunjukkan tanaman cabe', wake_words)
+    assert contains_wake_word('Hai Dogzilla, saya mau lihat tomat', wake_words)
+    assert contains_wake_word('Hi Dog Zilla, tunjukkan cabe', wake_words)
+    assert not contains_wake_word('Tunjukkan tanaman cabe', wake_words)

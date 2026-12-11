@@ -18,3 +18,7 @@ voice_node:
     online_asr_model: whisper-1
     online_api_key_env: OPENAI_API_KEY
     stop_keywords: [berhenti, stop]
+    wake_words: [
+      'hi dogzilla', 'hai dogzilla', 'hey dogzilla',
+      'hi dog zilla', 'hai dog zilla', 'hey dog zilla'
+    ]

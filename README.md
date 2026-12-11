@@ -34,7 +34,7 @@ Jika PowerShell memblokir skrip, jalankan `powershell -ExecutionPolicy Bypass -F
 
 Di terminal simulasi lain, jalankan `.\run.ps1 listen` untuk mendengarkan ucapan, lalu `.\run.ps1 say cabai_rawit` atau `.\run.ps1 say berhenti` untuk menerbitkan satu permintaan.
 
-Untuk demo lewat PowerShell dari root, jalankan `.\run.ps1 run`, lalu `.\run.ps1 listen` di terminal kedua agar respons master dibacakan oleh Windows. Uji perintah dengan `.\run.ps1 say cabai_rawit`. Input mikrofon belum diteruskan ke container Docker Desktop Windows; lihat [panduan voice](docs/robot_voice.md).
+Untuk demo voice dari root repo, jalankan `.\run.ps1 run`, `.\run.ps1 listen`, dan `.\run.ps1 voice` pada tiga terminal PowerShell. Ucapkan “Hi Dogzilla, tunjukkan saya tanaman cabe”; respons dibacakan melalui speaker Windows. Lihat [panduan voice](docs/robot_voice.md).
 
 ## Menjalankan simulasi
 

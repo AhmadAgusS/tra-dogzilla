@@ -9,7 +9,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 from .asr import AsrError, SpeechRecognizer, record_utterance
-from .intent import load_aliases, resolve_intent
+from .intent import contains_wake_word, load_aliases, resolve_intent
 
 
 class VoiceNode(Node):
@@ -24,6 +24,12 @@ class VoiceNode(Node):
             raise ValueError('plants_db_path parameter is required')
         self._aliases = load_aliases(plants_db_path)
         self._stop_keywords = tuple(param('stop_keywords', ['berhenti', 'stop']).value)
+        self._wake_words = tuple(param(
+            'wake_words', [
+                'hi dogzilla', 'hai dogzilla', 'hey dogzilla',
+                'hi dog zilla', 'hai dog zilla', 'hey dog zilla',
+            ],
+        ).value)
         topic = param('target_topic', '/target_plant').value
         self._mic_index = int(param('mic_index', -1).value)
         self._sample_rate = int(param('sample_rate', 16000).value)
@@ -73,6 +79,9 @@ class VoiceNode(Node):
                     self.get_logger().warning('ASR returned an empty transcript')
                     continue
                 self.get_logger().info(f'ASR: {transcript}')
+                if not contains_wake_word(transcript, self._wake_words):
+                    self.get_logger().info('Wake phrase tidak terdeteksi; ucapan diabaikan.')
+                    continue
                 target = resolve_intent(transcript, self._aliases, self._stop_keywords)
                 if target is None:
                     self.get_logger().info('Ucapan tidak cocok dengan alias tanaman mana pun.')

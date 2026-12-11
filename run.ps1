@@ -10,13 +10,13 @@
 .EXAMPLE
     .\run.ps1 listen
 .PARAMETER Command
-    Pilih run (bawaan), build, test, lint, shell, say, atau listen.
+    Pilih run (bawaan), build, test, lint, shell, say, listen, atau voice.
 .PARAMETER Rest
-    Argumen launch untuk run atau nama tanaman untuk say.
+    Argumen launch untuk run, nama tanaman untuk say, atau argumen voice.
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('run', 'build', 'test', 'lint', 'shell', 'say', 'listen')]
+    [ValidateSet('run', 'build', 'test', 'lint', 'shell', 'say', 'listen', 'voice')]
     [string]$Command = 'run',
 
     [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -91,6 +91,20 @@ try {
                     }
                 }
             $speaker.Dispose()
+        }
+        'voice' {
+            if (-not (Get-Command python -CommandType Application -ErrorAction SilentlyContinue)) {
+                [Console]::Error.WriteLine('Python host tidak ditemukan; pasang Python 3 dan dependency voice.')
+                exit 1
+            }
+            $voicePath = Join-Path $PSScriptRoot 'src/robot_voice'
+            if ($env:PYTHONPATH) {
+                $env:PYTHONPATH = "$voicePath$([IO.Path]::PathSeparator)$env:PYTHONPATH"
+            } else {
+                $env:PYTHONPATH = $voicePath
+            }
+            $dbPath = Join-Path $PSScriptRoot 'src/robot_bringup/config/plants_db.example.json'
+            python -m robot_voice.host_voice --plants-db $dbPath --image $image @Rest
         }
         'shell' {
             docker run --rm -it --network host --ipc host $image bash

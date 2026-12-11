@@ -1,104 +1,140 @@
-# Menjalankan DOGZILLA dan mendengar respons
+# Voice command DOGZILLA dari Docker
 
-Panduan ini menggunakan alur proyek saat ini: perintah dijalankan dari **root repo** lewat `run.ps1`, sedangkan ROS 2 berjalan di Docker. Tidak perlu menjalankan node ROS satu per satu.
+Panduan demo dari root repo menggunakan Docker untuk ROS 2, mikrofon laptop sebagai input, dan speaker laptop untuk output suara. Tidak perlu menjalankan node ROS secara manual.
 
-> `run.ps1 listen` membacakan respons master melalui speaker Windows. Mikrofon untuk `robot_voice` berbeda: Docker Desktop di Windows tidak meneruskan mikrofon host ke container pada setup repo saat ini. Jadi panduan ini mencakup suara keluar (robot berbicara), tetapi input suara lewat mikrofon belum siap pada mode Docker Desktop Windows.
+## Cara kerja demo
 
-## 1. Build image
+1. `run.ps1 run` menjalankan master dan fake Nav2 di Docker.
+2. `run.ps1 voice` menangkap ucapan di Windows host (Docker Desktop tidak meneruskan mikrofon langsung), mengenali ucapan dengan ASR, memerlukan wake phrase, lalu mengirim kunci tanaman ke ROS di Docker.
+3. Master memproses tanaman dan menerbitkan respons teks, contohnya “Baik, mari ikuti saya menuju tanaman cabai rawit.”
+4. `run.ps1 listen` membaca respons topic itu dan mengucapkannya lewat speaker Windows.
 
-Buka PowerShell di folder root repo, pastikan Docker Desktop sedang berjalan, lalu build:
+Suara keluar menggunakan TTS Windows, bukan speaker fisik robot. Gunakan Windows PowerShell 5.1 untuk perintah `listen` yang memakai `System.Speech`.
+
+## Persiapan
+
+Pastikan Docker Desktop aktif dan buka PowerShell di root repo. Pasang Python 3 yang tersedia sebagai perintah `python`, lalu dependency host untuk mikrofon, VAD, dan ASR:
+
+```powershell
+python -m pip install pyaudio webrtcvad faster-whisper
+```
+
+Lalu build image (atau build ulang setelah kode berubah):
 
 ```powershell
 .\run.ps1 build
 ```
 
-Build ulang setelah mengubah kode. Perintah ini memasang source dan dependency ROS ke image proyek.
+ASR lokal memakai model `tiny` secara default pada host bridge. Unduhan model pertama kali memerlukan jaringan. Pastikan Docker Desktop mengizinkan komunikasi ROS antar-container melalui network host; `run.ps1` memakai `--network host` seperti perintah simulasi yang sudah ada.
 
-## 2. Jalankan sistem dari root
+## Jalankan demo — 3 terminal
 
-Buka **PowerShell pertama** di root repo:
+Semua terminal harus berada di folder root repo.
+
+### Terminal 1: sistem ROS di Docker
 
 ```powershell
 .\run.ps1 run
 ```
 
-Ini menjalankan master dan fake Nav2 di container Docker interaktif. Biarkan terminal ini tetap berjalan. Data tanaman bawaan adalah contoh di `src/robot_bringup/config/plants_db.example.json`.
+Biarkan tetap berjalan. Sistem memakai database contoh berisi alias seperti `cabe`, `cabe rawit`, dan `tomat`, serta fake Nav2 untuk simulasi.
 
-Argumen launch bisa diteruskan langsung dari root, misalnya:
-
-```powershell
-.\run.ps1 run plants_db:=/ws/src/robot_bringup/config/plants_db.example.json
-```
-
-`voice_enabled:=true` memang tersedia untuk node mikrofon berbasis ROS, tetapi **jangan aktifkan di Docker Desktop Windows**: container tidak mendapat perangkat mikrofon pada konfigurasi saat ini. Menambahkan flag itu tidak membuat mikrofon host otomatis tersedia.
-
-## 3. Nyalakan pembaca suara
-
-Buka **PowerShell kedua**, juga dari root repo:
+### Terminal 2: respons suara melalui speaker laptop
 
 ```powershell
 .\run.ps1 listen
 ```
 
-Perintah ini membaca `/robot/tts_feedback` dari container dan mengucapkan teksnya lewat voice/TTS Windows yang terpasang. Biarkan tetap berjalan selama demo. Pilihan suara dan pelafalan mengikuti voice yang tersedia di pengaturan Windows; untuk pelafalan Indonesia yang lebih baik, pasang/pilih voice Bahasa Indonesia di Windows bila tersedia.
+Terminal ini menunggu teks dari `/robot/tts_feedback`, menampilkannya, lalu membacakannya. Biarkan aktif selama demo.
 
-## 4. Kirim permintaan uji
-
-Untuk menguji alur master dan mendengar respons tanpa mikrofon, buka **PowerShell ketiga**:
+### Terminal 3: listener mikrofon dan ASR
 
 ```powershell
-.\run.ps1 say cabai_rawit
+.\run.ps1 voice
 ```
 
-Atau:
+Pastikan mikrofon tidak mute dan izinkan akses mikrofon untuk Windows Terminal/PowerShell. Listener akan menampilkan hasil transkripsi dan target yang dikirim.
 
-```powershell
-.\run.ps1 say tomat
+## Contoh ucapan
+
+Ucapkan dengan jelas dalam satu kalimat:
+
+> **“Hi Dogzilla, tunjukkan saya tanaman cabe.”**
+
+Contoh lainnya:
+
+- “Hai Dogzilla, antar saya ke cabe rawit.”
+- “Hey Dogzilla, saya mau lihat tomat.”
+- “Hi Dogzilla, berhenti.”
+
+Wake phrase yang dikenali: `hi dogzilla`, `hai dogzilla`, `hey dogzilla`, termasuk bentuk transkripsi terpisah seperti `hi dog zilla`. Setelah ucapan, beri jeda supaya VAD menutup rekaman (default sekitar 900 ms hening). Listener menunggu ucapan hingga 8 detik dan membatasi satu rekaman sampai 15 detik.
+
+Untuk tanaman cabai, log voice kira-kira:
+
+```text
+Terdengar: Hi Dogzilla, tunjukkan saya tanaman cabe
+Permintaan terkirim: cabai_rawit
 ```
 
-`say` menerbitkan kunci permintaan ke `/target_plant`. Master memprosesnya, menerbitkan konfirmasi/narasi ke `/robot/tts_feedback`, dan terminal `listen` membacakannya lewat speaker. Kamu juga dapat mengirim kata berhenti:
-
-```powershell
-.\run.ps1 say berhenti
-```
-
-Contoh ucapan yang nantinya cocok untuk input mikrofon: “Tolong antar saya ke cabe rawit”, “Bawa saya ke tomat”, dan “Berhenti”. Untuk tes saat ini, ketik kunci kanonis (`cabai_rawit`, `tomat`, `berhenti`) sebagai argumen `say`.
-
-## 5. Output yang diharapkan
-
-Di terminal pertama, master mencatat perubahan keadaan dan proses navigasi tiruan. Di terminal kedua akan muncul teks seperti:
+Terminal `listen` menampilkan dan membacakan respons master, kira-kira:
 
 ```text
 Robot: Baik, mari ikuti saya menuju tanaman cabai rawit.
 ```
 
-Speaker Windows membacakan teks tersebut. Isi narasi tanaman mengikuti database yang dipakai. Database contoh masih berisi beberapa nilai `BELUM DIISI`, jadi ganti dengan data kebun sebenarnya sebelum demo.
+Master/fake Nav2 kemudian menyelesaikan simulasi navigasi. Sesampainya di tujuan, master mengeluarkan narasi tanaman sebagai teks yang juga dibacakan. Data contoh berisi sejumlah `BELUM DIISI`; isi database dengan data kebun sebelum demo presentasi.
 
-Kalau hanya ingin melihat teks tanpa membacakannya, gunakan:
+## Tes tanpa mikrofon
+
+Untuk memastikan TTS output berfungsi sebelum mencoba microphone, jalankan sistem dan `listen`, lalu buka PowerShell lain:
 
 ```powershell
-.\run.ps1 shell
+.\run.ps1 say cabai_rawit
 ```
 
-Lalu di shell container:
+Perintah tambahan:
 
-```bash
-ros2 topic echo /robot/tts_feedback
+```powershell
+.\run.ps1 say tomat
+.\run.ps1 say berhenti
 ```
 
-## 6. Troubleshooting singkat
+`say` menguji topic/master/TTS, bukan ASR. Perintah voice nyata tetap menggunakan bentuk kalimat dengan wake phrase melalui `run.ps1 voice`.
 
-| Masalah | Coba ini |
+## Pilih perangkat mikrofon atau ASR online
+
+Daftar perangkat input host:
+
+```powershell
+python -c "import pyaudio; p=pyaudio.PyAudio(); [print(i, p.get_device_info_by_index(i)['name']) for i in range(p.get_device_count())]"
+```
+
+Pilih indeks tertentu dengan:
+
+```powershell
+.\run.ps1 voice --mic-index 1
+```
+
+Backend lokal adalah default. Untuk memakai endpoint transkripsi online yang kompatibel OpenAI:
+
+```powershell
+$env:OPENAI_API_KEY = '<API-key>'
+.\run.ps1 voice --backend online --online-url 'https://<provider>/v1/audio/transcriptions' --online-model '<model>'
+```
+
+Jangan simpan API key di file repo. Gunakan endpoint dan model dari provider yang dipilih. Backend online mengirim rekaman suara ke provider tersebut.
+
+## Troubleshooting
+
+| Masalah | Solusi awal |
 |---|---|
-| Docker belum siap atau image tidak ada | Buka Docker Desktop; jalankan `.\run.ps1 build` dahulu. |
-| Tidak terdengar suara | Pastikan `.\run.ps1 listen` berjalan di terminal kedua, volume Windows tidak mute, dan ada voice di Windows Settings → Accessibility → Narrator / Speech (nama menu dapat berbeda menurut versi Windows). |
-| `listen` mengatakan Windows Speech tidak tersedia | Jalankan dari Windows PowerShell dan pastikan komponen speech/TTS Windows terpasang. |
-| `listen` diam setelah `say` | Pastikan terminal pertama masih hidup dan master siap; coba ulang `.\run.ps1 say cabai_rawit`. Periksa juga koneksi Docker networking yang dipakai proyek. |
-| Respons dibaca tetapi Bahasa Indonesia kurang jelas | Pilih atau pasang voice Windows berbahasa Indonesia; kualitas bergantung pada voice lokal Windows. |
-| Ingin berbicara ke robot melalui mikrofon | Belum didukung oleh alur Docker Desktop Windows saat ini. `robot_voice` sudah memiliki ASR/VAD, tetapi memerlukan akses mikrofon di lingkungan tempat node berjalan. |
+| Docker image belum ada | Jalankan `.\run.ps1 build`. |
+| `python` atau modul ASR tidak ditemukan | Pastikan Python tersedia sebagai `python`, lalu pasang paket dengan `python -m pip install pyaudio webrtcvad faster-whisper`. |
+| Mikrofon gagal dibuka | Periksa izin mikrofon Windows, mute, indeks dengan daftar perangkat, dan apakah aplikasi lain sedang mengunci mikrofon. |
+| Transkrip tidak memiliki wake phrase | Bicara dekat mikrofon dan artikulasikan “Hi Dogzilla”; transcript harus memuat salah satu variasi wake phrase yang didukung. |
+| Nama tanaman tidak dikenali | Periksa aliases pada database yang dipakai. Database default ada di `src/robot_bringup/config/plants_db.example.json`. |
+| Suara respons tidak terdengar | Pastikan `run.ps1 listen` berjalan di Windows PowerShell 5.1, speaker tidak mute, dan voice Windows tersedia. |
+| Gagal mengirim target ke Docker/ROS | Pastikan terminal `run.ps1 run` masih hidup dan Docker Desktop host networking/discovery ROS berfungsi. |
+| Narasi berisi `BELUM DIISI` | Itu placeholder di database contoh, bukan hasil ASR/TTS. Isi data tanaman untuk demo. |
 
-## 7. Tentang input mikrofon dan ASR
-
-`robot_voice` menyediakan pipeline VAD dan ASR lokal/online, tetapi perintah `run.ps1` menjalankan node di Docker Desktop Windows yang saat ini tidak diberi akses perangkat mikrofon host. Karena itu, input ucapan sungguhan tidak dapat diuji hanya dengan `voice_enabled:=true` pada setup ini. Perintah `.\run.ps1 say ...` adalah jalur uji teks untuk memastikan master bekerja, sedangkan `.\run.ps1 listen` memberi respons suara dari Windows.
-
-Untuk input mikrofon melalui Docker, perlu langkah integrasi tersendiri—misalnya audio host diteruskan sebagai stream ke container atau menjalankan capture di host—serta instalasi/configuration dependency ASR dan akses jaringan ROS. Panduan ini tidak mengklaim jalur itu sudah berfungsi.
+Untuk memakai **speaker robot fisik**, perlu hardware audio output dan driver TTS yang berjalan di robot. Panduan ini hanya membunyikan output dari speaker laptop Windows.

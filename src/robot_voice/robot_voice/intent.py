@@ -39,6 +39,16 @@ def load_aliases(path: str | Path) -> dict[str, tuple[str, ...]]:
     return aliases
 
 
+def contains_wake_word(text: str, wake_words: tuple[str, ...]) -> bool:
+    """Return whether recognized speech contains a configured wake phrase."""
+    normalized = f' {normalize_text(text)} '
+    return any(
+        f' {phrase} ' in normalized
+        for phrase in (normalize_text(word) for word in wake_words)
+        if phrase
+    )
+
+
 def resolve_intent(
     text: str,
     aliases: dict[str, tuple[str, ...]],

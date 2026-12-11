@@ -1,6 +1,8 @@
 # robot_voice
 
-Node ROS 2 untuk menerima perintah tanaman melalui mikrofon. Alurnya mengikuti pola Yahboom: rekam ucapan berbasis VAD, ubah audio menjadi teks (ASR lokal atau online), validasi hasil, lalu teruskan maksud ke `/target_plant`. Alias tanaman diambil dari JSON yang sama dengan `master_fsm_node`; teks seperti “tolong antar saya ke cabe rawit” diterbitkan sebagai kunci kanonis `cabai_rawit`. Kata berhenti diterbitkan sebagai `berhenti`.
+Paket voice untuk menerima perintah tanaman melalui mikrofon. Alurnya mengikuti pola Yahboom: rekam ucapan berbasis VAD, ubah audio menjadi teks (ASR lokal atau online), validasi wake phrase, cocokkan intent, lalu teruskan maksud ke `/target_plant`. Alias tanaman diambil dari JSON yang sama dengan `master_fsm_node`; “Hi Dogzilla, tunjukkan saya tanaman cabe” diterbitkan sebagai kunci kanonis `cabai_rawit`. Kata berhenti diterbitkan sebagai `berhenti`.
+
+Untuk demo root/Docker Desktop Windows, jalankan `run.ps1 voice`: capture mikrofon dan ASR berjalan di host Windows, kemudian perintah diterbitkan ke ROS di Docker lewat Docker CLI. Jalankan `run.ps1 listen` di terminal lain agar respons `/robot/tts_feedback` dibacakan oleh TTS Windows. Ini solusi host bridge karena Docker Desktop tidak menyediakan passthrough mikrofon yang dipakai node ROS.
 
 ## Cara kerja
 
@@ -8,18 +10,30 @@ Node ROS 2 untuk menerima perintah tanaman melalui mikrofon. Alurnya mengikuti p
 - ASR lokal menggunakan `faster-whisper` dengan model CPU int8. ASR online menggunakan endpoint transkripsi kompatibel OpenAI (multipart WAV), dengan kunci API dibaca dari environment, tidak dari file konfigurasi.
 - `intent.py` mencocokkan alias dalam kalimat, memilih alias terpanjang, dan mengirim hanya kunci tanaman yang diketahui. Ucapan kosong/tidak dikenal tidak diteruskan ke FSM.
 - `voice_node.py` menjalankan satu worker audio, tidak menghalangi executor ROS, dan membersihkan thread saat node berhenti.
+- `host_voice.py` adalah bridge mikrofon host yang dipakai command `run.ps1 voice`; ia memakai pipeline ASR/intent yang sama lalu mengirim target ke container.
 
 ## Konfigurasi dan menjalankan
 
-Full system tidak menyalakan mikrofon secara default. Pasang `python3-pyaudio`, paket Python `webrtcvad`, dan (untuk mode lokal) `faster-whisper` di mesin yang memiliki mikrofon, build workspace, lalu jalankan:
+Untuk alur utama Docker dari root repo, pasang Python 3 di Windows dan dependency host (PowerShell):
 
-```sh
-ros2 launch robot_bringup full_system.launch.py voice_enabled:=true
+```powershell
+py -m pip install pyaudio webrtcvad faster-whisper
+.\run.ps1 build
+.\run.ps1 run
 ```
 
-Konfigurasi berada di `config/voice.yaml`. Pemilihan backend mengikuti parameter Yahboom `use_oline_asr`: `false` menggunakan mode lokal, sedangkan `true` menggunakan online. `asr_backend` opsional (`local` atau `online`) dapat dipakai untuk override.
+Buka terminal PowerShell kedua untuk output suara dan ketiga untuk input mikrofon:
 
-- **Lokal (bawaan):** pasang `faster-whisper` dan siapkan model pada mesin robot. Model `small` mungkin memerlukan memori; gunakan `tiny` untuk perangkat terbatas.
+```powershell
+.\run.ps1 listen
+.\run.ps1 voice
+```
+
+Voice listener meminta kalimat berisi wake phrase `hi dogzilla`, `hai dogzilla`, atau `hey dogzilla` (termasuk transkripsi terpisah “dog zilla”), lalu nama tanaman. Contoh: “Hi Dogzilla, tunjukkan saya tanaman cabe.” Pemilihan backend host bawaan lokal memakai `tiny` agar lebih ringan. ASR dan intent dapat diuji di host terpisah dari node voice ROS.
+
+Konfigurasi node ROS berada di `config/voice.yaml`. Pemilihan backend mengikuti parameter Yahboom `use_oline_asr`: `false` menggunakan mode lokal, sedangkan `true` menggunakan online. `asr_backend` opsional (`local` atau `online`) dapat dipakai untuk override. Host bridge menerima `--backend`, `--model`, dan argumen online melalui `run.ps1 voice --help` (argumen tersebut diteruskan ke Python).
+
+- **Lokal (bawaan):** host bridge memakai model `tiny`; node ROS internal memakai `small` dari `voice.yaml`. Model diunduh pada mesin tempat proses ASR berjalan.
 - **Online:** atur `use_oline_asr: true`, `online_asr_url` ke endpoint transkripsi, dan ekspor variabel API yang dirujuk `online_api_key_env` (bawaan `OPENAI_API_KEY`).
 
 Jika perangkat mikrofon bukan perangkat default, atur `mic_index` ke indeks PyAudio yang sesuai. Daftar perangkat dapat diperiksa dengan:
@@ -41,4 +55,4 @@ python3 -c "import pyaudio; p=pyaudio.PyAudio(); [print(i, p.get_device_info_by_
 | `use_oline_asr` | `false` | Memilih ASR online saat true, sesuai Yahboom |
 | `stop_keywords` | `berhenti`, `stop` | Kata penghentian tur |
 
-Perangkat yang hanya memiliki konektivitas internet sebaiknya memakai backend online; backend lokal tidak mengirim audio keluar perangkat. `/robot/tts_feedback` tetap menjadi jalur TTS keluaran yang terpisah dan belum diterapkan oleh package ini.
+Master sudah mengeluarkan teks konfirmasi melalui `/robot/tts_feedback`; `run.ps1 listen` mengubah teks itu menjadi suara di speaker Windows. Belum ada output audio langsung dari speaker fisik robot.
