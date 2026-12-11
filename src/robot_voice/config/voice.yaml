@@ -1,0 +1,20 @@
+voice_node:
+  ros__parameters:
+    target_topic: /target_plant
+    mic_index: -1
+    sample_rate: 16000
+    frame_ms: 30
+    silence_frames: 30
+    start_timeout_s: 8.0
+    max_recording_s: 15.0
+    language: id
+    # Set to true to use the online backend (Yahboom's use_oline_asr switch).
+    use_oline_asr: false
+    # Optional override; leave empty to use use_oline_asr above.
+    asr_backend: ''
+    local_model: small
+    # OpenAI-compatible transcription endpoint, e.g. https://api.openai.com/v1/audio/transcriptions
+    online_asr_url: ''
+    online_asr_model: whisper-1
+    online_api_key_env: OPENAI_API_KEY
+    stop_keywords: [berhenti, stop]

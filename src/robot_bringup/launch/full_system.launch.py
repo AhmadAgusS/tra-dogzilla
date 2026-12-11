@@ -14,9 +14,9 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description() -> LaunchDescription:
     """Select installed configuration files unless overridden."""
     config = Path(get_package_share_directory('robot_bringup')) / 'config'
-    # Voice, TTS, SLAM, dan Nav2 ditambahkan di brief berikutnya.
     return LaunchDescription([
         DeclareLaunchArgument('use_fake_nav2', default_value='true'),
+        DeclareLaunchArgument('voice_enabled', default_value='false'),
         DeclareLaunchArgument('params_file', default_value=str(config / 'master.yaml')),
         DeclareLaunchArgument('plants_db', default_value=str(config / 'plants_db.example.json')),
         Node(package='robot_master', executable='fake_nav2_server', output='screen',
@@ -25,4 +25,8 @@ def generate_launch_description() -> LaunchDescription:
             LaunchConfiguration('params_file'),
             {'plants_db_path': ParameterValue(LaunchConfiguration('plants_db'), value_type=str)},
         ]),
+        Node(package='robot_voice', executable='voice_node', output='screen', parameters=[
+            str(Path(get_package_share_directory('robot_voice')) / 'config' / 'voice.yaml'),
+            {'plants_db_path': ParameterValue(LaunchConfiguration('plants_db'), value_type=str)},
+        ], condition=IfCondition(LaunchConfiguration('voice_enabled'))),
     ])
