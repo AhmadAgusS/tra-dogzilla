@@ -65,9 +65,14 @@ Untuk demonstrasi lokal dengan LiDAR, jalankan `ros2 launch robot_bridge robot_b
 Robot nyata menggunakan ROS 2 Humble di Ubuntu WSL2 pada laptop. Container Yahboom di robot menjalankan LiDAR, driver gerak, watchdog 0,5 detik, dan odometri dari perintah. Laptop menormalkan scan, menyediakan TF LiDAR, dan menjalankan SLAM Toolbox, Nav2, Collision Monitor serta master opsional. Sebelum mengirim tujuan, ikuti [panduan instalasi dan uji kaki terangkat](docs/laptop_robot.md).
 
 ## Tes logika murni
-
 Dari root proyek pada shell Linux dengan Python 3.10 dan pytest terpasang:
 
 ```sh
 PYTHONPATH=src/robot_master python -m pytest src/robot_master/test -q
+```
+
+
+## Link Video Testing Robot
+```sh
+https://drive.google.com/drive/folders/1SWpNyWl5vt3wNwlOXv2XZL14ayYT2nws?usp=sharing
 ```
