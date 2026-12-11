@@ -30,7 +30,7 @@ docker run --rm -it --network host --ipc host \
   voice_enabled:=true use_fake_nav2:=true
 ```
 
-Image memasang PyAudio, WebRTC VAD, dan faster-whisper. Model ASR lokal memakai `tiny` agar lebih sesuai untuk Raspberry Pi; unduhan model pertama kali memerlukan jaringan dan cache disimpan pada volume Docker. Pastikan `/dev/snd` tersedia di host. `use_fake_nav2:=true` hanya untuk simulasi; gunakan `false` hanya jika satu server Nav2 nyata sudah berjalan dan dapat ditemukan pada network ROS yang sama. Jangan jalankan fake Nav2 bersamaan dengan server lain yang juga menyediakan `/navigate_to_pose`.
+Image memasang PyAudio, WebRTC VAD, dan faster-whisper. Model ASR lokal memakai `tiny` agar lebih sesuai untuk Raspberry Pi; unduhan model pertama kali memerlukan jaringan dan cache disimpan pada volume Docker. Build berikutnya memakai cache Docker; jangan menambahkan `--no-cache` untuk perubahan kode biasa. Selama `package.xml` tidak berubah, pembaruan source hanya membangun ulang workspace. Pastikan `/dev/snd` tersedia di host. `use_fake_nav2:=true` hanya untuk simulasi; gunakan `false` hanya jika satu server Nav2 nyata sudah berjalan dan dapat ditemukan pada network ROS yang sama. Jangan jalankan fake Nav2 bersamaan dengan server lain yang juga menyediakan `/navigate_to_pose`.
 
 ## Persiapan
 
